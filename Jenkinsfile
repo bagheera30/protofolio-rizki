@@ -22,10 +22,7 @@ pipeline {
     stage('Build') {
       steps {
         sh '''
-          val() { grep "^$1=" "$ENV_FILE" | cut -d= -f2- | tr -d '\\r'; }
           docker build \
-            --build-arg VITE_URL_PROFILE="$(val VITE_URL_PROFILE)" \
-            --build-arg VITE_URL_DOWNLOAD_CV="$(val VITE_URL_DOWNLOAD_CV)" \
             -f rust/Dockerfile -t "$IMAGE:$BUILD_NUMBER" -t "$IMAGE:latest" .
         '''
       }
@@ -49,7 +46,7 @@ pipeline {
       steps {
         sh '''
           kubectl create namespace protofolio-rizki --dry-run=client -o yaml | kubectl apply -f -
-          grep '^EMAIL_' "$ENV_FILE" | tr -d '\\r' \
+          grep -E '^(EMAIL|VITE|CONTACT)_' "$ENV_FILE" | tr -d '\\r' \
             | kubectl -n protofolio-rizki create secret generic protofolio-rizki \
                 --from-env-file=/dev/stdin --dry-run=client -o yaml \
             | kubectl apply -f -

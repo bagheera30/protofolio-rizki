@@ -1,0 +1,107 @@
+{% extends "base.html" %}
+{% block head %}<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/devicons/devicon@latest/devicon.min.css" />{% endblock %}
+{% block content %}
+<div class="min-h-screen overflow-hidden bg-gradient-to-br from-slate-950 via-black to-rose-950/20">
+  <section class="flex flex-col-reverse items-center justify-between gap-12 px-8 pt-16 md:px-20 lg:flex-row lg:pt-28">
+    <div class="max-w-xl text-center lg:text-left">
+      <h1 class="text-5xl leading-tight font-bold text-slate-100 md:text-6xl">Halo, saya <span class="text-rose-500">Muhammad Rizki Alfian</span></h1>
+      <h2 class="mt-3 grid text-xl font-semibold tracking-wide text-rose-400">
+        <span class="animate-role col-start-1 row-start-1">Backend Developer</span>
+        <span class="animate-role col-start-1 row-start-1 opacity-0 [animation-delay:3s]">Frontend Developer</span>
+        <span class="animate-role col-start-1 row-start-1 opacity-0 [animation-delay:6s]">Mobile Developer</span>
+      </h2>
+      <p class="mt-6 text-base leading-relaxed text-gray-400 md:text-lg">
+        I am a <span class="font-semibold text-white">Fullstack Developer</span> and a recent graduate in
+        <span class="font-medium text-blue-400">Software Engineering</span> from
+        <span class="font-semibold text-slate-300">Telkom University</span> focusing on clean architecture, high
+        performance, and scalable system design. Experienced using <span class="text-blue-400">Node.js</span>,
+        <span class="text-green-400">Vue.js</span>, and <span class="text-rose-400">REST API</span> to build modern,
+        efficient, and easy-to-maintain applications.
+      </p>
+      {% if !cv.is_empty() %}
+      <div class="mt-8 flex justify-center lg:justify-start">
+        <a href="{{ cv }}" target="_blank" class="flex items-center gap-2 rounded-xl bg-gradient-to-r from-rose-500 to-rose-600 px-6 py-2.5 font-semibold shadow-lg transition duration-300 hover:scale-110"><svg class="h-5 w-5"><use href="#file-down" /></svg> Lihat CV</a>
+      </div>
+      {% endif %}
+    </div>
+    {% if !profile.is_empty() %}
+    <div class="h-64 w-56 shrink-0 overflow-hidden rounded-2xl shadow-xl ring-4 ring-rose-500/50 transition duration-500 hover:scale-110 hover:rotate-3 sm:h-72 sm:w-64">
+      <img src="{{ profile }}" referrerpolicy="no-referrer" alt="Foto Muhammad Rizki Alfian" class="h-full w-full object-cover" />
+    </div>
+    {% endif %}
+  </section>
+
+  <section id="tech" class="mt-28 px-8 md:px-20">
+    <h2 class="heading mb-12 text-center text-3xl md:text-4xl">🧰 Tech Stack</h2>
+    <div class="overflow-hidden">
+      <div class="animate-marquee flex w-max hover:[animation-play-state:paused]">
+        {% for copy in 0..2 %}
+        <div class="flex gap-10 pr-10"{% if copy == 1 %} aria-hidden="true"{% endif %}>
+          {% for (name, icon) in data::TECH_STACK %}
+          <div class="flex min-w-[120px] flex-col items-center transition duration-300 hover:scale-110">
+            <i class="{{ icon }} colored mb-2 text-6xl"></i>
+            <span class="text-sm font-medium text-gray-300">{{ name }}</span>
+          </div>
+          {% endfor %}
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+  </section>
+
+  <section class="mt-28 px-8 md:px-20">
+    <h2 class="heading mb-12 text-center text-3xl md:text-4xl">⚒️ Skill Overview</h2>
+    <div class="mx-auto max-w-xl rounded-2xl border border-neutral-800 bg-neutral-900 p-8 shadow-lg">
+      <svg viewBox="0 0 400 320" role="img" aria-label="Grafik skill">
+        <g fill="none" stroke="#fff" stroke-opacity="0.12">
+          {% for ring in radar.rings %}<polygon points="{{ ring }}" />{% endfor %}
+          {% for axis in radar.axes %}<line x1="200" y1="160" x2="{{ axis.x }}" y2="{{ axis.y }}" />{% endfor %}
+        </g>
+        <polygon points="{{ radar.shape }}" fill="#ef4444" fill-opacity="0.3" stroke="#ef4444" stroke-width="2" />
+        {% for axis in radar.axes %}
+        <circle cx="{{ axis.point_x }}" cy="{{ axis.point_y }}" r="4" fill="#ef4444" stroke="#fff"><title>{{ axis.label }}: {{ axis.value }}</title></circle>
+        <text x="{{ axis.label_x }}" y="{{ axis.label_y }}" text-anchor="{{ axis.anchor }}" dominant-baseline="middle" fill="#fff" font-size="14">{{ axis.label }}</text>
+        {% endfor %}
+      </svg>
+    </div>
+  </section>
+
+  <section id="projects" class="mt-28 px-8 md:px-20">
+    <h2 class="heading mb-12 text-center text-3xl md:text-4xl">🚀 Project Highlights</h2>
+    <div class="grid grid-cols-1 gap-8 md:grid-cols-3">
+      {% for project in data::PROJECTS.iter().take(3) %}
+      <div class="rounded-2xl border border-white/5 bg-slate-900/70 p-6 shadow-lg transition duration-500 hover:scale-105">
+        <h3 class="mb-2 text-xl font-bold">{{ project.title }}</h3>
+        <p class="mb-4 text-sm text-gray-400">{{ project.desc }}</p>
+        <div class="mb-4 flex flex-wrap gap-2">
+          {% for tag in project.stack %}<span class="rounded-full bg-gray-700 px-2 py-1 text-xs text-gray-200">{{ tag }}</span>{% endfor %}
+        </div>
+        <button popovertarget="project-{{ loop.index }}" class="inline-flex cursor-pointer items-center gap-2 text-rose-400 transition hover:text-rose-300">Lihat Proyek <svg class="h-4 w-4"><use href="#external-link" /></svg></button>
+      </div>
+      {% include "project_dialog.html" %}
+      {% endfor %}
+    </div>
+  </section>
+
+  <section id="contact" class="mt-28 px-8 pb-20 md:px-20">
+    <h2 class="heading mb-12 text-center text-3xl md:text-4xl">📬 CONTACT ME</h2>
+    <div class="grid grid-cols-1 gap-8 md:grid-cols-3">
+      <a href="https://github.com/bagheera30" target="_blank" class="flex flex-col items-center justify-center rounded-2xl bg-gradient-to-tr from-gray-800 to-gray-900 p-6 shadow-lg transition duration-500 hover:scale-110">
+        <svg class="mb-3 h-10 w-10"><use href="#github" /></svg>
+        <h3 class="text-lg font-semibold">Github</h3>
+        <p class="mt-1 text-sm text-gray-400">bagheera30</p>
+      </a>
+      <a href="{% if email.is_empty() %}/contact{% else %}mailto:{{ email }}{% endif %}" class="flex flex-col items-center justify-center rounded-2xl bg-gradient-to-tr from-zinc-600 to-blue-500 p-6 shadow-lg transition duration-500 hover:scale-110">
+        <svg class="mb-3 h-10 w-10"><use href="#mail" /></svg>
+        <h3 class="text-lg font-semibold">EMAIL</h3>
+        <p class="mt-1 text-sm text-gray-200">{% if email.is_empty() %}Send a message{% else %}{{ email }}{% endif %}</p>
+      </a>
+      <a href="https://www.linkedin.com/in/muhammad-rizki-alfian-a4a761222/" target="_blank" class="flex flex-col items-center justify-center rounded-2xl bg-gradient-to-tr from-blue-500 to-indigo-600 p-6 shadow-lg transition duration-500 hover:scale-110">
+        <svg class="mb-3 h-10 w-10"><use href="#linkedin" /></svg>
+        <h3 class="text-lg font-semibold">LinkedIn</h3>
+        <p class="mt-1 text-center text-sm text-gray-300">muhammad-rizki-alfian-a4a761222</p>
+      </a>
+    </div>
+  </section>
+</div>
+{% endblock %}

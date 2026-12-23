@@ -1,13 +1,58 @@
-use std::env;
+mod data;
+mod github;
+mod radar;
 
-use axum::{Json, Router, extract::DefaultBodyLimit, http::StatusCode, routing::post};
+use std::{env, sync::Arc};
+
+use askama::Template;
+use axum::{
+    Form, Router,
+    extract::{DefaultBodyLimit, Query, State},
+    http::StatusCode,
+    response::{Html, IntoResponse, Redirect, Response},
+    routing::get,
+};
 use lettre::{
-    Address, AsyncSmtpTransport, AsyncTransport, Message, Tokio1Executor,
-    message::Mailbox, transport::smtp::authentication::Credentials,
+    Address, AsyncSmtpTransport, AsyncTransport, Message, Tokio1Executor, message::Mailbox,
+    transport::smtp::authentication::Credentials,
 };
 use serde::Deserialize;
-use serde_json::{Value, json};
 use tower_http::services::{ServeDir, ServeFile};
+
+use github::{GitHub, RepoPage};
+use radar::Radar;
+
+#[derive(Template)]
+#[template(path = "home.html")]
+struct HomePage {
+    profile: String,
+    cv: String,
+    email: String,
+    radar: Radar,
+}
+
+#[derive(Template)]
+#[template(path = "projects.html")]
+struct ProjectsPage {
+    repos: Option<RepoPage>,
+}
+
+#[derive(Template)]
+#[template(path = "certificates.html")]
+struct CertificatesPage;
+
+#[derive(Template)]
+#[template(path = "journey.html")]
+struct JourneyPage;
+
+#[derive(Template)]
+#[template(path = "contact.html")]
+struct ContactPage {
+    form: Contact,
+    email: String,
+    error: Option<&'static str>,
+    sent: bool,
+}
 
 #[derive(Default, Deserialize)]
 #[serde(default)]
@@ -16,34 +61,77 @@ struct Contact {
     message: String,
 }
 
-type Reply = (StatusCode, Json<Value>);
-
-fn error(status: StatusCode, text: &str) -> Reply {
-    (status, Json(json!({ "error": text })))
+#[derive(Default, Deserialize)]
+#[serde(default)]
+struct Params {
+    tab: String,
+    q: String,
+    page: usize,
+    sent: Option<String>,
 }
 
-async fn send_email(Json(contact): Json<Contact>) -> Reply {
-    if contact.email.trim().is_empty() || contact.message.trim().is_empty() {
-        return error(StatusCode::BAD_REQUEST, "Please fill in all fields.");
-    }
-    let Ok(sender) = contact.email.trim().parse::<Address>() else {
-        return error(StatusCode::BAD_REQUEST, "Invalid email address.");
-    };
-    match deliver(sender, contact.message).await {
-        Ok(()) => (
-            StatusCode::OK,
-            Json(json!({ "success": true, "message": "Email sent successfully!" })),
-        ),
+fn render(page: impl Template) -> Response {
+    match page.render() {
+        Ok(html) => Html(html).into_response(),
         Err(e) => {
-            eprintln!("Email error: {e}");
-            error(StatusCode::INTERNAL_SERVER_ERROR, "Failed to send email.")
+            eprintln!("Template error: {e}");
+            StatusCode::INTERNAL_SERVER_ERROR.into_response()
         }
     }
 }
 
+/// Setelan opsional; bagian halaman yang memakainya disembunyikan kalau kosong.
+fn setting(name: &str) -> String {
+    env::var(name).unwrap_or_default().trim().to_string()
+}
+
+async fn home() -> Response {
+    // Nama VITE_* dipertahankan supaya .env yang sudah ada tetap bisa dipakai.
+    render(HomePage {
+        profile: setting("VITE_URL_PROFILE"),
+        cv: setting("VITE_URL_DOWNLOAD_CV"),
+        email: setting("CONTACT_EMAIL"),
+        radar: radar::radar(data::SKILLS),
+    })
+}
+
+async fn projects(State(github): State<Arc<GitHub>>, Query(params): Query<Params>) -> Response {
+    let repos = match params.tab.as_str() {
+        "repos" => Some(github::paginate(github.repos().await, params.q, params.page)),
+        _ => None,
+    };
+    render(ProjectsPage { repos })
+}
+
+fn contact_page(form: Contact, error: Option<&'static str>, sent: bool) -> Response {
+    render(ContactPage { form, email: setting("CONTACT_EMAIL"), error, sent })
+}
+
+async fn contact(Query(params): Query<Params>) -> Response {
+    contact_page(Contact::default(), None, params.sent.is_some())
+}
+
+async fn send_contact(Form(form): Form<Contact>) -> Response {
+    let (status, text) = if form.email.trim().is_empty() || form.message.trim().is_empty() {
+        (StatusCode::BAD_REQUEST, "Please fill in all fields.")
+    } else if let Ok(sender) = form.email.trim().parse::<Address>() {
+        match deliver(sender, &form.message).await {
+            // Redirect supaya refresh tidak mengirim ulang pesan.
+            Ok(()) => return Redirect::to("/contact?sent=1").into_response(),
+            Err(e) => {
+                eprintln!("Email error: {e}");
+                (StatusCode::INTERNAL_SERVER_ERROR, "Failed to send message. Please try again later.")
+            }
+        }
+    } else {
+        (StatusCode::BAD_REQUEST, "Invalid email address.")
+    };
+    (status, contact_page(form, Some(text), false)).into_response()
+}
+
 async fn deliver(
     sender: Address,
-    message: String,
+    message: &str,
 ) -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
     let user = env::var("EMAIL_USER")?;
     let owner = Mailbox::new(None, user.parse()?);
@@ -62,16 +150,21 @@ async fn deliver(
     Ok(())
 }
 
+// Jalankan dari root projek: folder public/ dan rust/static/ dibaca relatif dari sana.
 #[tokio::main]
 async fn main() -> std::io::Result<()> {
     let app = Router::new()
-        .route("/api/send-email", post(send_email))
-        .route(
-            "/api/{*path}",
-            axum::routing::any(|| async { error(StatusCode::NOT_FOUND, "Not found") }),
-        )
+        .route("/", get(home))
+        .route("/projek", get(projects))
+        .route("/certificates", get(async || render(CertificatesPage)))
+        .route("/journey", get(async || render(JourneyPage)))
+        .route("/contact", get(contact).post(send_contact))
         .layer(DefaultBodyLimit::max(100 * 1024))
-        .fallback_service(ServeDir::new("dist").fallback(ServeFile::new("dist/index.html")));
+        .route_service("/logo.svg", ServeFile::new("public/logo.svg"))
+        .nest_service("/certif", ServeDir::new("public/certif"))
+        .nest_service("/static", ServeDir::new("rust/static"))
+        .fallback(async || Redirect::to("/"))
+        .with_state(Arc::new(GitHub::default()));
 
     let port = env::var("PORT").unwrap_or_else(|_| "3000".into());
     let listener = tokio::net::TcpListener::bind(format!("0.0.0.0:{port}")).await?;
@@ -86,12 +179,33 @@ async fn main() -> std::io::Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use github::{Repo, paginate};
 
     #[tokio::test]
     async fn rejects_bad_input_before_sending() {
-        for (email, message) in [("", "hi"), ("a@b.co", " "), ("a@b.co\r\nBcc: x@y.z", "hi")] {
-            let contact = Contact { email: email.into(), message: message.into() };
-            assert_eq!(send_email(Json(contact)).await.0, StatusCode::BAD_REQUEST);
+        for (email, message) in [("", "hi"), ("visitor", "hi"), ("visitor\r\nBcc: other", "hi")] {
+            let form = Contact { email: email.into(), message: message.into() };
+            assert_eq!(send_contact(Form(form)).await.status(), StatusCode::BAD_REQUEST);
         }
+    }
+
+    #[test]
+    fn searches_and_clamps_pages() {
+        let repo = |i: usize| Repo {
+            name: format!("Repo-{i}"),
+            description: None,
+            language: None,
+            stargazers_count: 0,
+            forks_count: 0,
+            updated_at: "2026-12-24T00:00:00Z".into(),
+            html_url: String::new(),
+        };
+        let all = Some(Arc::new((0..20).map(repo).collect::<Vec<_>>()));
+        let last = paginate(all.clone(), String::new(), 99);
+        assert_eq!((last.page, last.pages, last.items.len()), (3, 3, 2));
+        let one = paginate(all, "repo-7".into(), 3);
+        assert_eq!((one.page, one.items.len()), (1, 1));
+        assert_eq!(one.items[0].updated(), "Dec 2026");
+        assert!(paginate(None, String::new(), 1).failed);
     }
 }

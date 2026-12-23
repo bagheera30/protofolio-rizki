@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="bg-gradient-to-br from-slate-950 via-black to-slate-950 py-24">
+  <div class="mx-auto max-w-7xl px-6">
+    <div class="mb-16 text-center">
+      <h1 class="heading text-4xl md:text-5xl">Certificates &amp; Achievements</h1>
+      <p class="mx-auto mt-4 max-w-2xl text-slate-400">Professional certifications and achievements that showcase my continuous learning journey in software development, machine learning, and system engineering.</p>
+    </div>
+    <div class="grid grid-cols-1 gap-8 md:grid-cols-2 lg:grid-cols-3">
+      {% for cert in data::CERTIFICATES %}
+      <article class="group overflow-hidden rounded-3xl border border-slate-800 bg-slate-900/70 transition-all duration-500 hover:-translate-y-2 hover:border-rose-500/40 hover:shadow-[0_0_30px_rgba(244,63,94,0.15)]">
+        <div class="relative overflow-hidden">
+          <img src="{{ cert.img }}" alt="{{ cert.title }}" loading="lazy" class="h-56 w-full object-cover transition duration-700 group-hover:scale-105" />
+          <div class="absolute inset-0 bg-gradient-to-t from-black/70 to-transparent"></div>
+          <span class="absolute top-4 right-4 rounded-full bg-rose-500/90 px-3 py-1 text-xs font-medium">{{ cert.year }}</span>
+        </div>
+        <div class="p-6">
+          <p class="mb-3 flex items-center gap-2 text-sm text-slate-400"><svg class="h-4 w-4 text-rose-400"><use href="#award" /></svg> {{ cert.org }}</p>
+          <h2 class="mb-3 line-clamp-2 text-xl font-bold">{{ cert.title }}</h2>
+          <p class="inline-flex rounded-lg border border-slate-700 bg-slate-800 px-3 py-1 text-xs break-all text-slate-300">{{ cert.id }}</p>
+          <a href="{{ cert.link }}" target="_blank" class="mt-5 flex items-center justify-between rounded-xl border border-slate-700 bg-slate-800/50 px-4 py-3 text-sm text-slate-200 transition hover:border-rose-500/40 hover:text-rose-400">View Certificate <svg class="h-4 w-4"><use href="#external-link" /></svg></a>
+        </div>
+      </article>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+{% endblock %}

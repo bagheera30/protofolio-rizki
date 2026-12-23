@@ -1,0 +1,37 @@
+/* Setelah mengubah class di templates/ atau src/data.rs, buat ulang CSS dari root projek
+   (tailwindcss = program tunggal, tanpa Node: github.com/tailwindlabs/tailwindcss/releases):
+   tailwindcss -i rust/input.css -o rust/static/style.css --minify */
+@import "tailwindcss" source(none);
+@source "./templates";
+@source "./src";
+
+@theme {
+  --animate-marquee: marquee 40s linear infinite;
+  --animate-role: role 9s infinite;
+  @keyframes marquee {
+    to {
+      transform: translateX(-50%);
+    }
+  }
+  @keyframes role {
+    0%,
+    33%,
+    100% {
+      opacity: 0;
+    }
+    3%,
+    30% {
+      opacity: 1;
+    }
+  }
+}
+
+@utility heading {
+  @apply bg-gradient-to-r pb-1 from-rose-400 via-rose-500 to-rose-600 bg-clip-text font-bold text-transparent;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-marquee {
+    animation: none;
+  }
+}

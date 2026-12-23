@@ -23,11 +23,11 @@ spec:
         - key: node.kubernetes.io/not-ready
           operator: Exists
           effect: NoExecute
-          tolerationSeconds: 5
+          tolerationSeconds: 1
         - key: node.kubernetes.io/unreachable
           operator: Exists
           effect: NoExecute
-          tolerationSeconds: 5
+          tolerationSeconds: 1
       automountServiceAccountToken: false # pod tidak memegang kunci cluster
       securityContext:
         runAsNonRoot: true
@@ -54,7 +54,7 @@ spec:
               memory: 256Mi
           envFrom:
             - secretRef:
-                name: protofolio-rizki    # EMAIL_USER dan EMAIL_PASS
+                name: protofolio-rizki    # isi .env
           readinessProbe:
             httpGet:
               path: /
@@ -76,7 +76,7 @@ spec:
       targetPort: 3000
 ---
 # Pagar jaringan: hanya port 3000 yang boleh dimasuki. Pod hanya boleh keluar
-# ke DNS cluster dan SMTP di internet (form kontak), tidak ke jaringan rumah.
+# ke DNS cluster dan SMTP/HTTPS di internet, tidak ke jaringan rumah.
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
@@ -105,4 +105,6 @@ spec:
             except: [10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16]
       ports:
         - protocol: TCP
-          port: 587
+          port: 587                   # SMTP Gmail
+        - protocol: TCP
+          port: 443                   # API GitHub

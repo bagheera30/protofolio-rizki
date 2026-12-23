@@ -1,0 +1,17 @@
+<div popover id="project-{{ loop.index }}" role="dialog" aria-label="{{ project.title }}" class="m-auto w-[min(92vw,32rem)] rounded-2xl border border-slate-800 bg-slate-900 p-6 text-slate-100 shadow-2xl backdrop:bg-black/65 backdrop:backdrop-blur-sm">
+  <div class="mb-4 flex items-center justify-between">
+    <h3 class="heading text-xl">{{ project.title }}</h3>
+    <button popovertarget="project-{{ loop.index }}" popovertargetaction="hide" aria-label="Tutup" class="cursor-pointer rounded-lg p-2 transition hover:bg-slate-800"><svg class="h-5 w-5"><use href="#x" /></svg></button>
+  </div>
+  <p class="mb-4 text-slate-300">{{ project.desc }}</p>
+  {% include "stack.html" %}
+  <div class="flex justify-end gap-3 text-sm font-semibold">
+    {% if !project.link.is_empty() %}
+    <a href="{{ project.link }}" target="_blank" class="flex items-center gap-2 rounded-md bg-rose-500 px-3 py-1.5 text-white hover:bg-rose-600"><svg class="h-4 w-4"><use href="#eye" /></svg> View Projek</a>
+    {% endif %}
+    {% if !project.github.is_empty() %}
+    <a href="{{ project.github }}" target="_blank" class="flex items-center gap-2 rounded-md border border-slate-700 px-3 py-1.5 text-slate-300 hover:bg-slate-800"><svg class="h-4 w-4"><use href="#github" /></svg> Github</a>
+    {% endif %}
+    <button popovertarget="project-{{ loop.index }}" popovertargetaction="hide" class="cursor-pointer rounded-md bg-slate-800 px-3 py-1.5 text-slate-200 hover:bg-slate-700">Tutup</button>
+  </div>
+</div>

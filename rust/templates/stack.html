@@ -1,0 +1,8 @@
+<div class="mb-6 flex flex-wrap gap-2">
+  {% for tech in project.stack %}
+  <div class="flex items-center gap-2 rounded-lg border border-slate-700 bg-slate-800 px-3 py-1">
+    {% if let Some(src) = data::logo(tech) %}<img src="{{ src }}" alt="" class="h-5 w-5" />{% endif %}
+    <span class="text-xs font-medium text-gray-200">{{ tech }}</span>
+  </div>
+  {% endfor %}
+</div>
