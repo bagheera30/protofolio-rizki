@@ -1,0 +1,102 @@
+# Portofolio Rizki di Kubernetes. Jalankan di master:
+#   kubectl apply -f protofolio.yaml
+#   kubectl -n protofolio-rizki create secret generic protofolio-rizki --from-env-file=.env
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: protofolio-rizki
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: protofolio-rizki
+  namespace: protofolio-rizki
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: protofolio-rizki
+  template:
+    metadata:
+      labels:
+        app: protofolio-rizki
+    spec:
+      automountServiceAccountToken: false   # pod tidak memegang kunci cluster
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000                     # user "bun" di image
+        runAsGroup: 1000
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: protofolio-rizki
+          image: USERNAME/protofolio-rizki:latest   # ganti USERNAME (Docker Hub)
+          ports:
+            - containerPort: 3000
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]
+          resources:
+            requests:
+              cpu: 50m
+              memory: 64Mi
+            limits:
+              cpu: 500m
+              memory: 256Mi
+          envFrom:
+            - secretRef:
+                name: protofolio-rizki      # EMAIL_USER dan EMAIL_PASS
+          readinessProbe:
+            httpGet:
+              path: /
+              port: 3000
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: protofolio-rizki-lb
+  namespace: protofolio-rizki
+  # Tanpa ini MetalLB memilih IP bebas sendiri. Untuk IP tetap, buka komentarnya:
+  # annotations:
+  #   metallb.io/loadBalancerIPs: 10.10.3.xxx
+spec:
+  type: LoadBalancer
+  selector:
+    app: protofolio-rizki
+  ports:
+    - port: 80
+      targetPort: 3000
+---
+# Pagar jaringan: hanya port 3000 yang boleh dimasuki. Pod hanya boleh keluar
+# ke DNS cluster dan SMTP di internet (form kontak), tidak ke jaringan rumah.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: protofolio-rizki
+  namespace: protofolio-rizki
+spec:
+  podSelector: {}
+  policyTypes: [Ingress, Egress]
+  ingress:
+    - ports:
+        - protocol: TCP
+          port: 3000
+  egress:
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+      ports:
+        - protocol: UDP
+          port: 53
+        - protocol: TCP
+          port: 53
+    - to:
+        - ipBlock:
+            cidr: 0.0.0.0/0
+            except: [10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16]
+      ports:
+        - protocol: TCP
+          port: 587
