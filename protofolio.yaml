@@ -1,6 +1,4 @@
-# Portofolio Rizki di Kubernetes. Jalankan di master:
-#   kubectl apply -f protofolio.yaml
-#   kubectl -n protofolio-rizki create secret generic protofolio-rizki --from-env-file=.env
+# Portofolio Rizki di Kubernetes. Di-deploy lewat Jenkins.
 apiVersion: v1
 kind: Namespace
 metadata:
@@ -12,7 +10,7 @@ metadata:
   name: protofolio-rizki
   namespace: protofolio-rizki
 spec:
-  replicas: 1
+  replicas: 1                             # satu pod, pindah kalau node mati
   selector:
     matchLabels:
       app: protofolio-rizki
@@ -21,16 +19,25 @@ spec:
       labels:
         app: protofolio-rizki
     spec:
-      automountServiceAccountToken: false   # pod tidak memegang kunci cluster
+      tolerations:                        # pindah 30 detik setelah node terdeteksi mati
+        - key: node.kubernetes.io/not-ready
+          operator: Exists
+          effect: NoExecute
+          tolerationSeconds: 5
+        - key: node.kubernetes.io/unreachable
+          operator: Exists
+          effect: NoExecute
+          tolerationSeconds: 5
+      automountServiceAccountToken: false # pod tidak memegang kunci cluster
       securityContext:
         runAsNonRoot: true
-        runAsUser: 1000                     # user "bun" di image
+        runAsUser: 1000                   # user "bun" di image
         runAsGroup: 1000
         seccompProfile:
           type: RuntimeDefault
       containers:
         - name: protofolio-rizki
-          image: bagheeraid/protofolio-rizki:latest   # ganti USERNAME (Docker Hub)
+          image: bagheeraid/protofolio-rizki:latest   # JANGAN diganti, diisi otomatis oleh Jenkins
           ports:
             - containerPort: 3000
           securityContext:
@@ -47,7 +54,7 @@ spec:
               memory: 256Mi
           envFrom:
             - secretRef:
-                name: protofolio-rizki      # EMAIL_USER dan EMAIL_PASS
+                name: protofolio-rizki    # EMAIL_USER dan EMAIL_PASS
           readinessProbe:
             httpGet:
               path: /
@@ -58,9 +65,8 @@ kind: Service
 metadata:
   name: protofolio-rizki-lb
   namespace: protofolio-rizki
-  # Tanpa ini MetalLB memilih IP bebas sendiri. Untuk IP tetap, buka komentarnya:
   annotations:
-    metallb.io/loadBalancerIPs: 10.10.3.244
+    metallb.io/loadBalancerIPs: 10.10.3.244   # GANTI dengan IP pilihanmu
 spec:
   type: LoadBalancer
   selector:
