@@ -30,7 +30,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: protofolio-rizki
-          image: USERNAME/protofolio-rizki:latest   # ganti USERNAME (Docker Hub)
+          image: bagheeraid/protofolio-rizki:latest   # ganti USERNAME (Docker Hub)
           ports:
             - containerPort: 3000
           securityContext:
@@ -59,8 +59,8 @@ metadata:
   name: protofolio-rizki-lb
   namespace: protofolio-rizki
   # Tanpa ini MetalLB memilih IP bebas sendiri. Untuk IP tetap, buka komentarnya:
-  # annotations:
-  #   metallb.io/loadBalancerIPs: 10.10.3.xxx
+  annotations:
+    metallb.io/loadBalancerIPs: 10.10.3.244
 spec:
   type: LoadBalancer
   selector:
