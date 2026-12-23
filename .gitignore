@@ -30,3 +30,6 @@ kubeconfig
 
 # Hasil graphify
 graphify-out
+
+# Rust
+rust/target

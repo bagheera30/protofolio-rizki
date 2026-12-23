@@ -31,7 +31,7 @@ spec:
       automountServiceAccountToken: false # pod tidak memegang kunci cluster
       securityContext:
         runAsNonRoot: true
-        runAsUser: 1000                   # user "bun" di image
+        runAsUser: 1000                   # user di rust/Dockerfile
         runAsGroup: 1000
         seccompProfile:
           type: RuntimeDefault

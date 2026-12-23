@@ -20,7 +20,7 @@ pipeline {
           docker build \
             --build-arg VITE_URL_PROFILE="$(val VITE_URL_PROFILE)" \
             --build-arg VITE_URL_DOWNLOAD_CV="$(val VITE_URL_DOWNLOAD_CV)" \
-            -t "$IMAGE:$BUILD_NUMBER" -t "$IMAGE:latest" .
+            -f rust/Dockerfile -t "$IMAGE:$BUILD_NUMBER" -t "$IMAGE:latest" .
         '''
       }
     }
@@ -47,7 +47,7 @@ pipeline {
             | kubectl -n protofolio-rizki create secret generic protofolio-rizki \
                 --from-env-file=/dev/stdin --dry-run=client -o yaml \
             | kubectl apply -f -
-          sed "s|USERNAME/protofolio-rizki:latest|$IMAGE:$BUILD_NUMBER|" protofolio.yaml | kubectl apply -f -
+          sed "s|image: .*|image: $IMAGE:$BUILD_NUMBER|" protofolio.yaml | kubectl apply -f -
           kubectl -n protofolio-rizki rollout status deployment/protofolio-rizki --timeout=180s
         '''
       }
