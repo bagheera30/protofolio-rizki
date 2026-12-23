@@ -6,6 +6,7 @@ pipeline {
   agent any
   options {
     disableConcurrentBuilds()
+    buildDiscarder(logRotator(numToKeepStr: '10'))   // simpan 10 riwayat build terakhir
   }
   environment {
     DH = credentials('dockerhub')
@@ -13,6 +14,11 @@ pipeline {
     IMAGE = "${DH_USR}/protofolio-rizki"
   }
   stages {
+    stage('Checkout') {
+      steps {
+        git branch: 'dev', url: 'https://github.com/bagheera30/protofolio-rizki.git'
+      }
+    }
     stage('Build') {
       steps {
         sh '''
@@ -51,6 +57,15 @@ pipeline {
           kubectl -n protofolio-rizki rollout status deployment/protofolio-rizki --timeout=180s
         '''
       }
+    }
+  }
+  post {
+    always {
+      // Bersihkan image di server Jenkins. Yang di Docker Hub tetap ada.
+      sh '''
+        docker rmi "$IMAGE:$BUILD_NUMBER" || true
+        docker image prune -f || true
+      '''
     }
   }
 }
