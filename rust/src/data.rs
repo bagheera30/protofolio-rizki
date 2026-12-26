@@ -59,19 +59,19 @@ pub const PROJECTS: &[Project] = &[
         github: "https://github.com/username/backend-pegawai",
     },
     Project {
-        title: "Branch Delevery Service",
-        desc: "Membangun backend untuk teller menggunakan untuk melayani nasabah",
+        title: "Branch Delivery Service",
+        desc: "Membangun backend yang digunakan teller untuk melayani nasabah.",
         link: "",
         stack: &["Java", "PostgreSQL"],
         github: "https://github.com/username/backend-pegawai",
     },
-    Project{
-        title: "Fraud Comunication Platform"
-        desc: "Mebangun sebuah platform untuk verifikasi ke nasabah"
-        link: ""
-        stack: &["Java","Oracle sql"]
-        github:""
-    }
+    Project {
+        title: "Fraud Communication Platform",
+        desc: "Membangun sebuah platform untuk verifikasi ke nasabah.",
+        link: "",
+        stack: &["Java", "Oracle SQL"],
+        github: "",
+    },
 ];
 
 pub struct Certificate {
@@ -176,6 +176,14 @@ pub const JOURNEYS: &[Journey] = &[
         description: "Developing secure banking services, transaction processing systems, and scalable backend architectures for teller applications.",
         technologies: &["Java", "PostgreSQL", "REST API"],
     },
+    Journey {
+        category: "ODP",
+        period: "2026",
+        title: "Backend Developer",
+        company: "Bank Mandiri",
+        description: "Developing secure banking services, transaction processing systems, and scalable backend architectures for teller applications.",
+        technologies: &["Java", "Oracle SQL", "REST API"],
+    },
 ];
 
 /// (nama, kelas ikon Devicon)
@@ -207,7 +215,7 @@ pub fn category_style(category: &str) -> (&'static str, &'static str) {
         "Organization" => ("bg-purple-500/10 text-purple-400 border-purple-500/20", "🤝"),
         "Internship" => ("bg-amber-500/10 text-amber-400 border-amber-500/20", "💼"),
         "Project" => ("bg-cyan-500/10 text-cyan-400 border-cyan-500/20", "🚀"),
-        "Career" => ("bg-emerald-500/10 text-emerald-400 border-emerald-500/20", "🏆"),
+        "Career" | "ODP" => ("bg-emerald-500/10 text-emerald-400 border-emerald-500/20", "🏆"),
         _ => ("", ""),
     }
 }
@@ -221,6 +229,7 @@ pub fn logo(tech: &str) -> Option<&'static str> {
         "Express" => "https://cdn.jsdelivr.net/gh/devicons/devicon/icons/express/express-original.svg",
         "Java" => "https://cdn.jsdelivr.net/gh/devicons/devicon/icons/java/java-original.svg",
         "PostgreSQL" => "https://cdn.jsdelivr.net/gh/devicons/devicon/icons/postgresql/postgresql-original.svg",
+        "Oracle SQL" => "https://cdn.jsdelivr.net/gh/devicons/devicon/icons/oracle/oracle-original.svg",
         "Neo4j" => "https://cdn.jsdelivr.net/gh/devicons/devicon/icons/neo4j/neo4j-original.svg",
         "Swagger" => "https://static1.smartbear.co/swagger/media/assets/images/swagger_logo.svg",
         "REST API" => "https://uxwing.com/wp-content/themes/uxwing/download/web-app-development/rest-api-icon.png",
