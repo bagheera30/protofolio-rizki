@@ -12,7 +12,7 @@
     <div class="relative">
       <div class="absolute top-0 bottom-0 left-4 w-px bg-gradient-to-b from-rose-500 via-rose-400 to-transparent"></div>
       {% for journey in content.journeys %}
-      {% let (color, icon) = data::category_style(&journey.category) %}
+      {% let (color, icon) = ui::category_style(&journey.category) %}
       <div class="relative mb-6 pl-12">
         <div class="absolute top-5 left-0 flex h-8 w-8 items-center justify-center rounded-full border border-rose-500/30 bg-slate-900">
           <div class="h-3 w-3 rounded-full bg-rose-400 shadow-[0_0_20px_rgba(244,63,94,0.7)]"></div>

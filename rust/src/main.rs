@@ -1,7 +1,7 @@
 mod content;
-mod data;
 mod github;
 mod radar;
+mod ui;
 
 use std::{env, sync::Arc};
 

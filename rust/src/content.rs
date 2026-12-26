@@ -1,5 +1,5 @@
 //! Isi portofolio dari PostgreSQL (DATABASE_URL), diperbarui tiap menit di latar belakang.
-//! Selama database belum pernah terbaca, yang tampil adalah cadangan di data.rs.
+//! Selama database belum pernah terbaca, isi halaman kosong dan dicoba lagi tiap 5 detik.
 use std::{
     collections::HashMap,
     env,
@@ -10,9 +10,8 @@ use std::{
 use tokio::time::{sleep, timeout};
 use tokio_postgres::NoTls;
 
-use crate::data;
-
 const REFRESH: Duration = Duration::from_secs(60);
+const RETRY: Duration = Duration::from_secs(5);
 const LIMIT: Duration = Duration::from_secs(5);
 
 type Error = Box<dyn std::error::Error + Send + Sync>;
@@ -43,6 +42,7 @@ pub struct Journey {
     pub technologies: Vec<String>,
 }
 
+#[derive(Default)]
 pub struct Content {
     pub projects: Vec<Project>,
     pub certificates: Vec<Certificate>,
@@ -53,50 +53,8 @@ pub struct Content {
 }
 
 impl Content {
-    /// Logo dari database, atau dari data.rs kalau tidak ada di sana.
     pub fn logo(&self, tech: &str) -> Option<&str> {
-        self.logos.get(tech).map(String::as_str).or_else(|| data::logo(tech))
-    }
-
-    fn backup() -> Self {
-        let list = |items: &[&str]| items.iter().map(|s| s.to_string()).collect();
-        Self {
-            projects: data::PROJECTS
-                .iter()
-                .map(|p| Project {
-                    title: p.title.into(),
-                    desc: p.desc.into(),
-                    link: p.link.into(),
-                    github: p.github.into(),
-                    stack: list(p.stack),
-                })
-                .collect(),
-            certificates: data::CERTIFICATES
-                .iter()
-                .map(|c| Certificate {
-                    title: c.title.into(),
-                    org: c.org.into(),
-                    year: c.year.into(),
-                    img: c.img.into(),
-                    id: c.id.into(),
-                    link: c.link.into(),
-                })
-                .collect(),
-            journeys: data::JOURNEYS
-                .iter()
-                .map(|j| Journey {
-                    category: j.category.into(),
-                    period: j.period.into(),
-                    title: j.title.into(),
-                    company: j.company.into(),
-                    description: j.description.into(),
-                    technologies: list(j.technologies),
-                })
-                .collect(),
-            tech_stack: data::TECH_STACK.iter().map(|&(n, i)| (n.into(), i.into())).collect(),
-            skills: data::SKILLS.iter().map(|&(n, v)| (n.into(), v)).collect(),
-            logos: HashMap::new(),
-        }
+        self.logos.get(tech).map(String::as_str)
     }
 
     async fn load(url: &str) -> Result<Self, Error> {
@@ -191,20 +149,25 @@ pub struct Store(RwLock<Arc<Content>>);
 impl Store {
     /// Membaca database sekali, lalu terus memperbaruinya di latar belakang.
     pub async fn start() -> Arc<Self> {
-        let store = Arc::new(Self(RwLock::new(Arc::new(Content::backup()))));
+        let store = Arc::new(Self(RwLock::new(Arc::new(Content::default()))));
         let url = env::var("DATABASE_URL").unwrap_or_default().trim().to_string();
         if url.is_empty() {
-            println!("DATABASE_URL kosong, memakai data.rs");
+            println!("DATABASE_URL kosong, isi halaman tidak bisa dimuat");
             return store;
         }
-        if store.refresh(&url).await {
+        let mut connected = store.refresh(&url).await;
+        if connected {
             println!("Database terhubung");
         }
         let background = store.clone();
         tokio::spawn(async move {
             loop {
-                sleep(REFRESH).await;
-                background.refresh(&url).await;
+                sleep(if connected { REFRESH } else { RETRY }).await;
+                let ok = background.refresh(&url).await;
+                if ok && !connected {
+                    println!("Database terhubung");
+                }
+                connected = connected || ok;
             }
         });
         store
