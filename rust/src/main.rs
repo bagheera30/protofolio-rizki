@@ -9,7 +9,8 @@ use askama::Template;
 use axum::{
     Form, Router,
     extract::{DefaultBodyLimit, Query, State},
-    http::StatusCode,
+    http::{HeaderValue, StatusCode},
+    middleware::map_response,
     response::{Html, IntoResponse, Redirect, Response},
     routing::get,
 };
@@ -126,6 +127,37 @@ async fn journey(State(app): State<Arc<App>>) -> Response {
     render(JourneyPage { content: app.store.get() })
 }
 
+/// Header keamanan untuk semua respons. Kalau nanti memakai script, font, atau CSS dari situs lain,
+/// tambahkan alamatnya di Content-Security-Policy.
+const SECURITY_HEADERS: [(&str, &str); 6] = [
+    (
+        "content-security-policy",
+        "default-src 'none'; script-src 'self' https://static.cloudflareinsights.com; \
+         connect-src 'self' https://cloudflareinsights.com; \
+         style-src 'self' https://cdn.jsdelivr.net; font-src https://cdn.jsdelivr.net; \
+         img-src 'self' https:; object-src 'none'; base-uri 'none'; form-action 'self'; \
+         frame-ancestors 'none'",
+    ),
+    ("strict-transport-security", "max-age=31536000"),
+    ("x-content-type-options", "nosniff"),
+    ("x-frame-options", "DENY"),
+    ("referrer-policy", "strict-origin-when-cross-origin"),
+    ("permissions-policy", "camera=(), microphone=(), geolocation=()"),
+];
+
+async fn secure(mut response: Response) -> Response {
+    for (name, value) in SECURITY_HEADERS {
+        response.headers_mut().insert(name, HeaderValue::from_static(value));
+    }
+    response
+}
+
+const ROBOTS: &str = "User-agent: *\nAllow: /\n";
+// Perbarui Expires setahun sekali.
+const SECURITY_TXT: &str = "Contact: https://muhammadrizkialfian.my.id/contact\n\
+                            Expires: 2027-12-01T00:00:00Z\n\
+                            Preferred-Languages: id, en\n";
+
 fn contact_page(form: Contact, error: Option<&'static str>, sent: bool) -> Response {
     render(ContactPage { form, email: setting("CONTACT_EMAIL"), error, sent })
 }
@@ -187,7 +219,10 @@ async fn main() -> std::io::Result<()> {
         .route_service("/logo.svg", ServeFile::new("public/logo.svg"))
         .nest_service("/certif", ServeDir::new("public/certif"))
         .nest_service("/static", ServeDir::new("rust/static"))
+        .route("/robots.txt", get(async || ROBOTS))
+        .route("/.well-known/security.txt", get(async || SECURITY_TXT))
         .fallback(async || Redirect::to("/"))
+        .layer(map_response(secure))
         .with_state(state);
 
     let port = env::var("PORT").unwrap_or_else(|_| "3000".into());
