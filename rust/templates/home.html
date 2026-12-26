@@ -37,7 +37,7 @@
       <div class="animate-marquee flex w-max hover:[animation-play-state:paused]">
         {% for copy in 0..2 %}
         <div class="flex gap-10 pr-10"{% if copy == 1 %} aria-hidden="true"{% endif %}>
-          {% for (name, icon) in data::TECH_STACK %}
+          {% for (name, icon) in content.tech_stack %}
           <div class="flex min-w-[120px] flex-col items-center transition duration-300 hover:scale-110">
             <i class="{{ icon }} colored mb-2 text-6xl"></i>
             <span class="text-sm font-medium text-gray-300">{{ name }}</span>
@@ -69,7 +69,7 @@
   <section id="projects" class="mt-28 px-8 md:px-20">
     <h2 class="heading mb-12 text-center text-3xl md:text-4xl">🚀 Project Highlights</h2>
     <div class="grid grid-cols-1 gap-8 md:grid-cols-3">
-      {% for project in data::PROJECTS.iter().take(3) %}
+      {% for project in content.projects.iter().take(3) %}
       <div class="rounded-2xl border border-white/5 bg-slate-900/70 p-6 shadow-lg transition duration-500 hover:scale-105">
         <h3 class="mb-2 text-xl font-bold">{{ project.title }}</h3>
         <p class="mb-4 text-sm text-gray-400">{{ project.desc }}</p>

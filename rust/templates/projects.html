@@ -50,7 +50,7 @@
     {% endif %}
     {% else %}
     <div class="grid grid-cols-1 gap-8 md:grid-cols-2 lg:grid-cols-3">
-      {% for project in data::PROJECTS %}
+      {% for project in content.projects %}
       <article class="flex flex-col rounded-2xl border border-slate-800 bg-slate-900/70 p-6 shadow-lg transition-all duration-500 hover:-translate-y-2 hover:shadow-xl hover:shadow-zinc-600/40">
         <h2 class="heading mb-2 pt-5 text-center text-xl">{{ project.title }}</h2>
         <p class="mb-4 line-clamp-3 text-sm text-slate-300">{{ project.desc }}</p>

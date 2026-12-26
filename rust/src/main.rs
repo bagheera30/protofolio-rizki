@@ -1,3 +1,4 @@
+mod content;
 mod data;
 mod github;
 mod radar;
@@ -19,6 +20,7 @@ use lettre::{
 use serde::Deserialize;
 use tower_http::services::{ServeDir, ServeFile};
 
+use content::{Content, Store};
 use github::{GitHub, RepoPage};
 use radar::Radar;
 
@@ -29,21 +31,27 @@ struct HomePage {
     cv: String,
     email: String,
     radar: Radar,
+    content: Arc<Content>,
 }
 
 #[derive(Template)]
 #[template(path = "projects.html")]
 struct ProjectsPage {
     repos: Option<RepoPage>,
+    content: Arc<Content>,
 }
 
 #[derive(Template)]
 #[template(path = "certificates.html")]
-struct CertificatesPage;
+struct CertificatesPage {
+    content: Arc<Content>,
+}
 
 #[derive(Template)]
 #[template(path = "journey.html")]
-struct JourneyPage;
+struct JourneyPage {
+    content: Arc<Content>,
+}
 
 #[derive(Template)]
 #[template(path = "contact.html")]
@@ -70,6 +78,11 @@ struct Params {
     sent: Option<String>,
 }
 
+struct App {
+    github: GitHub,
+    store: Arc<Store>,
+}
+
 fn render(page: impl Template) -> Response {
     match page.render() {
         Ok(html) => Html(html).into_response(),
@@ -85,22 +98,32 @@ fn setting(name: &str) -> String {
     env::var(name).unwrap_or_default().trim().to_string()
 }
 
-async fn home() -> Response {
+async fn home(State(app): State<Arc<App>>) -> Response {
+    let content = app.store.get();
     // Nama VITE_* dipertahankan supaya .env yang sudah ada tetap bisa dipakai.
     render(HomePage {
         profile: setting("VITE_URL_PROFILE"),
         cv: setting("VITE_URL_DOWNLOAD_CV"),
         email: setting("CONTACT_EMAIL"),
-        radar: radar::radar(data::SKILLS),
+        radar: radar::radar(&content.skills),
+        content,
     })
 }
 
-async fn projects(State(github): State<Arc<GitHub>>, Query(params): Query<Params>) -> Response {
+async fn projects(State(app): State<Arc<App>>, Query(params): Query<Params>) -> Response {
     let repos = match params.tab.as_str() {
-        "repos" => Some(github::paginate(github.repos().await, params.q, params.page)),
+        "repos" => Some(github::paginate(app.github.repos().await, params.q, params.page)),
         _ => None,
     };
-    render(ProjectsPage { repos })
+    render(ProjectsPage { repos, content: app.store.get() })
+}
+
+async fn certificates(State(app): State<Arc<App>>) -> Response {
+    render(CertificatesPage { content: app.store.get() })
+}
+
+async fn journey(State(app): State<Arc<App>>) -> Response {
+    render(JourneyPage { content: app.store.get() })
 }
 
 fn contact_page(form: Contact, error: Option<&'static str>, sent: bool) -> Response {
@@ -153,18 +176,19 @@ async fn deliver(
 // Jalankan dari root projek: folder public/ dan rust/static/ dibaca relatif dari sana.
 #[tokio::main]
 async fn main() -> std::io::Result<()> {
+    let state = Arc::new(App { github: GitHub::default(), store: Store::start().await });
     let app = Router::new()
         .route("/", get(home))
         .route("/projek", get(projects))
-        .route("/certificates", get(async || render(CertificatesPage)))
-        .route("/journey", get(async || render(JourneyPage)))
+        .route("/certificates", get(certificates))
+        .route("/journey", get(journey))
         .route("/contact", get(contact).post(send_contact))
         .layer(DefaultBodyLimit::max(100 * 1024))
         .route_service("/logo.svg", ServeFile::new("public/logo.svg"))
         .nest_service("/certif", ServeDir::new("public/certif"))
         .nest_service("/static", ServeDir::new("rust/static"))
         .fallback(async || Redirect::to("/"))
-        .with_state(Arc::new(GitHub::default()));
+        .with_state(state);
 
     let port = env::var("PORT").unwrap_or_else(|_| "3000".into());
     let listener = tokio::net::TcpListener::bind(format!("0.0.0.0:{port}")).await?;

@@ -76,7 +76,7 @@ spec:
       targetPort: 3000
 ---
 # Pagar jaringan: hanya port 3000 yang boleh dimasuki. Pod hanya boleh keluar
-# ke DNS cluster dan SMTP/HTTPS di internet, tidak ke jaringan rumah.
+# ke DNS cluster, SMTP/HTTPS di internet, dan server PostgreSQL di jaringan rumah.
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
@@ -108,3 +108,9 @@ spec:
           port: 587                   # SMTP Gmail
         - protocol: TCP
           port: 443                   # API GitHub
+    - to:
+        - ipBlock:
+            cidr: IP_POSTGRES/32      # GANTI dengan IP server PostgreSQL
+      ports:
+        - protocol: TCP
+          port: 5432

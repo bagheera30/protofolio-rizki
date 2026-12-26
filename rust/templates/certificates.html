@@ -7,7 +7,7 @@
       <p class="mx-auto mt-4 max-w-2xl text-slate-400">Professional certifications and achievements that showcase my continuous learning journey in software development, machine learning, and system engineering.</p>
     </div>
     <div class="grid grid-cols-1 gap-8 md:grid-cols-2 lg:grid-cols-3">
-      {% for cert in data::CERTIFICATES %}
+      {% for cert in content.certificates %}
       <article class="group overflow-hidden rounded-3xl border border-slate-800 bg-slate-900/70 transition-all duration-500 hover:-translate-y-2 hover:border-rose-500/40 hover:shadow-[0_0_30px_rgba(244,63,94,0.15)]">
         <div class="relative overflow-hidden">
           <img src="{{ cert.img }}" alt="{{ cert.title }}" loading="lazy" class="h-56 w-full object-cover transition duration-700 group-hover:scale-105" />

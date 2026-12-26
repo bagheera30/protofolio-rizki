@@ -1,4 +1,5 @@
-//! Seluruh isi portofolio ada di file ini.
+//! Cadangan isi portofolio, dipakai kalau database belum bisa dibaca (lihat content.rs).
+//! Menu dan warna kategori selalu diambil dari sini.
 
 pub struct Menu {
     pub name: &'static str,

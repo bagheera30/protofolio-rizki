@@ -11,8 +11,8 @@
     </div>
     <div class="relative">
       <div class="absolute top-0 bottom-0 left-4 w-px bg-gradient-to-b from-rose-500 via-rose-400 to-transparent"></div>
-      {% for journey in data::JOURNEYS %}
-      {% let (color, icon) = data::category_style(journey.category) %}
+      {% for journey in content.journeys %}
+      {% let (color, icon) = data::category_style(&journey.category) %}
       <div class="relative mb-6 pl-12">
         <div class="absolute top-5 left-0 flex h-8 w-8 items-center justify-center rounded-full border border-rose-500/30 bg-slate-900">
           <div class="h-3 w-3 rounded-full bg-rose-400 shadow-[0_0_20px_rgba(244,63,94,0.7)]"></div>
@@ -28,7 +28,7 @@
           <div class="mt-6 flex flex-wrap gap-3">
             {% for tech in journey.technologies %}
             <div class="flex items-center gap-2 rounded-lg border border-slate-700 bg-slate-800 px-3 py-1.5 text-xs text-slate-300">
-              {% if let Some(src) = data::logo(tech) %}<img src="{{ src }}" alt="" class="h-4 w-4 object-contain" />{% endif %}
+              {% if let Some(src) = content.logo(tech) %}<img src="{{ src }}" alt="" class="h-4 w-4 object-contain" />{% endif %}
               {{ tech }}
             </div>
             {% endfor %}

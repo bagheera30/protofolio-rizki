@@ -10,7 +10,7 @@ pub struct Radar {
 }
 
 pub struct Axis {
-    pub label: &'static str,
+    pub label: String,
     pub value: f64,
     pub x: String,
     pub y: String,
@@ -21,7 +21,7 @@ pub struct Axis {
     pub anchor: &'static str,
 }
 
-pub fn radar(skills: &'static [(&'static str, f64)]) -> Radar {
+pub fn radar(skills: &[(String, f64)]) -> Radar {
     let at = |i: usize, r: f64| {
         let angle = TAU * i as f64 / skills.len() as f64;
         (200.0 + r * angle.sin(), 160.0 - r * angle.cos())
@@ -39,12 +39,13 @@ pub fn radar(skills: &'static [(&'static str, f64)]) -> Radar {
         axes: skills
             .iter()
             .enumerate()
-            .map(|(i, &(label, value))| {
+            .map(|(i, (label, value))| {
+                let value = *value;
                 let (x, y) = at(i, RADIUS);
                 let (point_x, point_y) = at(i, RADIUS * value / 100.0);
                 let (label_x, label_y) = at(i, RADIUS + 16.0);
                 Axis {
-                    label,
+                    label: label.clone(),
                     value,
                     x: format!("{x:.1}"),
                     y: format!("{y:.1}"),
