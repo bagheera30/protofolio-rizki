@@ -110,7 +110,7 @@ spec:
           port: 443                   # API GitHub
     - to:
         - ipBlock:
-            cidr: IP_POSTGRES/32      # GANTI dengan IP server PostgreSQL
+            cidr: 10.10.3.218/32      # GANTI dengan IP server PostgreSQL
       ports:
         - protocol: TCP
           port: 5432
