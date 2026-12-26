@@ -92,12 +92,18 @@ impl GitHub {
         cache.repos.clone()
     }
 
-    async fn fetch(&self) -> reqwest::Result<Vec<Repo>> {
-        let mut repos: Vec<Repo> = self
+        async fn fetch(&self) -> reqwest::Result<Vec<Repo>> {
+        let mut request = self
             .client
             .get(URL)
             .header("User-Agent", "portfolio-server")
-            .timeout(Duration::from_secs(8))
+            .timeout(Duration::from_secs(8));
+        // Dengan token, batasnya naik dari 60 menjadi 5000 request per jam.
+        let token = std::env::var("GITHUB_TOKEN").unwrap_or_default();
+        if !token.trim().is_empty() {
+            request = request.bearer_auth(token.trim());
+        }
+        let mut repos: Vec<Repo> = request
             .send()
             .await?
             .error_for_status()?
