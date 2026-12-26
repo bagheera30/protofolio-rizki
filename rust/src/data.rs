@@ -65,6 +65,13 @@ pub const PROJECTS: &[Project] = &[
         stack: &["Java", "PostgreSQL"],
         github: "https://github.com/username/backend-pegawai",
     },
+    Project{
+        title: "Fraud Comunication Platform"
+        desc: "Mebangun sebuah platform untuk verifikasi ke nasabah"
+        link: ""
+        stack: &["Java","Oracle sql"]
+        github:""
+    }
 ];
 
 pub struct Certificate {
